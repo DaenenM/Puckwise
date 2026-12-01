@@ -1,0 +1,27 @@
+# Render Blueprint: deploys Puckwise as a free static site.
+# In Render: New > Blueprint, then connect this repo. Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: puckwise
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      # Vite 8 needs Node ^20.19 or >=22.12
+      - key: NODE_VERSION
+        value: "22"
+    # Rules are checked top to bottom; the first match wins. Real files in dist/
+    # (JS, CSS, images) are always served before any rule is checked.
+    routes:
+      # The NHL APIs don't allow direct browser (CORS) requests, so the app calls these
+      # same-site paths and Render forwards them. They mirror the dev proxy in vite.config.ts.
+      - type: rewrite
+        source: /nhl-web/*
+        destination: https://api-web.nhle.com/v1/*
+      - type: rewrite
+        source: /nhl-stats/*
+        destination: https://api.nhle.com/stats/rest/en/*
+      # Everything else loads the app, so deep links like /team/EDM work on refresh.
+      - type: rewrite
+        source: /*
+        destination: /index.html

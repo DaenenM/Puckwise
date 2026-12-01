@@ -61,7 +61,9 @@ For stats where lower is better (GA, GAA, giveaways, shots against), the scale i
 
 The NHL endpoints (`api-web.nhle.com`, `api.nhle.com/stats`) don't send CORS headers, so the browser can't call them directly. `vite.config.ts` proxies `/nhl-web/*` and `/nhl-stats/*` to them in both `dev` and `preview`.
 
-**Deploying:** a static host has no proxy. Add equivalent rewrites on your host, such as Netlify `_redirects`, Vercel `rewrites`, or a small serverless function.
+**Deploying (Render):** `render.yaml` sets the site up as a free Render static site. In Render choose **New → Blueprint** and connect this repo. It builds with `npm ci && npm run build` on Node 22, publishes `dist/`, and adds three rewrite rules: `/nhl-web/*` and `/nhl-stats/*` forward to the NHL APIs (the same job the Vite dev proxy does locally), and every other path serves `index.html` so deep links like `/team/EDM` survive a refresh.
+
+After the first deploy, open the Players page to confirm the data passthrough works. Render's docs allow a full URL as a rewrite destination but don't explicitly say requests are forwarded to another domain or that query strings carry through, and the stats data depends on query strings. If data doesn't load, the fallback is a small Render web service (a few lines of Node that serve `dist/` and forward the two API paths). Free web services sleep when idle, so the first visit after a quiet period is slow.
 
 The app avoids the `/now` and `/current` endpoints. They 307-redirect to the absolute NHL domain, which would bypass the proxy.
 
